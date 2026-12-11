@@ -1,0 +1,6 @@
+{
+  "name": "terminal-color",
+  "description": "Mod de colores para la terminal de Claude Code",
+  "owner": { "name": "Daniel Morales" },
+  "plugins": [{ "name": "terminal-color", "source": "./" }]
+}

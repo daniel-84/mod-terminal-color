@@ -1,0 +1,1 @@
+{ "name": "terminal-color", "version": "0.2.0", "description": "Colorea la terminal: mensaje del usuario, filas de herramientas por tipo y status line con píldoras", "types": "./types/index.d.ts" }
