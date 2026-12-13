@@ -1,5 +1,6 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
+import { cells, columnWidths, pad, wrap } from './table'
 
 // Effort de la sesión, leído en cada paso del modelo del hilo principal
 const effortAtom = atom({ plugin: 'terminal-color', key: 'effort' } as const, null)
@@ -45,24 +46,12 @@ function shortPath(p: string): string {
 // ---- Tablas markdown con bordes de color ----
 const TABLE_BORDER = C.cmd // violeta
 const TABLE_HEADER = C.read // azul
-const MAX_CELL = 48
+const MARGIN = 4 // viñeta de la respuesta y aire a la derecha
 
 type Segment = { kind: 'md'; text: string } | { kind: 'table'; header: string[]; rows: string[][] }
 
 const isRow = (l: string): boolean => /^\s*\|.*\|\s*$/.test(l)
 const isSep = (l: string): boolean => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(l)
-
-function cells(line: string): string[] {
-  return line
-    .trim()
-    .replace(/^\|/, '')
-    .replace(/\|$/, '')
-    .split('|')
-    .map(c => {
-      const t = c.trim().replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]*)`/g, '$1')
-      return t.length > MAX_CELL ? `${t.slice(0, MAX_CELL - 1)}…` : t
-    })
-}
 
 // Separa el texto en trozos markdown y tablas (fuera de bloques de código)
 function split(text: string): Segment[] {
@@ -130,33 +119,63 @@ export const register: Register = on => {
     }
     const { Box, Text, Markdown } = $.ui.resolve(e)
 
+    const room = (e.viewport?.columns ?? 80) - MARGIN
+
+    // Terminal muy angosta para tantas columnas: cada fila como una lista "encabezado: valor"
+    const list = (header: string[], rows: string[][], key: number) => (
+      <Box key={`t${key}`} flexDirection="column" marginY={1}>
+        {rows.map((r, i) => (
+          <Box key={`r${i}`} flexDirection="column">
+            {i === 0 ? null : <Text color={TABLE_BORDER}>{'─'.repeat(Math.max(1, Math.min(room, 40)))}</Text>}
+            {r.map((value, c) => (
+              <Text key={`r${i}-${c}`}>
+                <Text color={TABLE_HEADER} bold>{header[c] ? `${header[c]}: ` : ''}</Text>
+                {value}
+              </Text>
+            ))}
+          </Box>
+        ))}
+      </Box>
+    )
+
     const table = (header: string[], rows: string[][], key: number) => {
-      const n = Math.max(header.length, ...rows.map(r => r.length))
-      const widths = Array.from({ length: n }, (_, c) =>
-        Math.max(3, (header[c] ?? '').length, ...rows.map(r => (r[c] ?? '').length)),
-      )
+      const widths = columnWidths([header, ...rows], room)
+      if (widths === null) return list(header, rows, key)
       const rule = (l: string, m: string, r: string) => (
         <Text color={TABLE_BORDER}>{l + widths.map(w => '─'.repeat(w + 2)).join(m) + r}</Text>
       )
-      const line = (row: string[], isHeader: boolean, k: string) => (
-        <Box key={k}>
-          {widths.map((w, c) => (
-            <Box key={`${k}-${c}`}>
-              <Text color={TABLE_BORDER}>{c === 0 ? '│ ' : ' │ '}</Text>
-              <Text color={isHeader ? TABLE_HEADER : undefined} bold={isHeader}>
-                {(row[c] ?? '').padEnd(w)}
-              </Text>
-            </Box>
-          ))}
-          <Text color={TABLE_BORDER}>{' │'}</Text>
-        </Box>
-      )
+      // Una fila ocupa tantas líneas como su celda más alta
+      const row = (lines: string[][], isHeader: boolean, k: string) => {
+        const height = Math.max(...lines.map(l => l.length))
+        return Array.from({ length: height }, (_, y) => (
+          <Box key={`${k}-${y}`}>
+            {widths.map((w, c) => (
+              <Box key={`${k}-${y}-${c}`}>
+                <Text color={TABLE_BORDER}>{c === 0 ? '│ ' : ' │ '}</Text>
+                <Text color={isHeader ? TABLE_HEADER : undefined} bold={isHeader}>
+                  {pad(lines[c]?.[y] ?? '', w)}
+                </Text>
+              </Box>
+            ))}
+            <Text color={TABLE_BORDER}>{' │'}</Text>
+          </Box>
+        ))
+      }
+      const wrapRow = (r: string[]) => widths.map((w, c) => wrap(r[c] ?? '', w))
+      const wrapped = rows.map(wrapRow)
+      // Con filas de varias líneas, una raya entre filas evita confundirlas
+      const isTall = wrapped.some(r => r.some(l => l.length > 1))
       return (
         <Box key={`t${key}`} flexDirection="column" marginY={1}>
           {rule('┌', '┬', '┐')}
-          {line(header, true, 'h')}
+          {row(wrapRow(header), true, 'h')}
           {rule('├', '┼', '┤')}
-          {rows.map((r, i) => line(r, false, `r${i}`))}
+          {wrapped.map((r, i) => (
+            <Box key={`r${i}`} flexDirection="column">
+              {isTall && i > 0 ? rule('├', '┼', '┤') : null}
+              {row(r, false, `r${i}`)}
+            </Box>
+          ))}
           {rule('└', '┴', '┘')}
         </Box>
       )
