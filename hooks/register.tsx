@@ -2,14 +2,16 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 import { cells, columnWidths, pad, wrap } from './table'
 import { toolIcon, toolLabel } from './icons'
+import { ROSA_FIJA, ROSAS, rosaIndex, rosaList } from './rosas'
 
 // Effort de la sesión, leído en cada paso del modelo del hilo principal
 const effortAtom = atom({ plugin: 'terminal-color', key: 'effort' } as const, null)
 
+// Tono de rosa de tus mensajes (índice en ROSAS), elegido con /rosa
+const rosaAtom = atom({ plugin: 'terminal-color', key: 'rosa' } as const, ROSA_FIJA)
+
 // Paleta (similar a la captura)
 const C = {
-  user: '#5fd4d0', // tu mensaje (turquesa)
-  userBg: '#142a2c',
   read: '#6aa9e8', // leer / buscar
   edit: '#f0a030', // editar / escribir
   cmd: '#a08ce8', // comandos
@@ -196,19 +198,41 @@ export const register: Register = on => {
     )
   })
 
-  // Tu mensaje: barra turquesa + fondo oscuro verdoso
-  on('ui.render', { component: 'UserMessage' }, ($, e, next) => {
+  // Tu mensaje: barra rosa neón + fondo casi negro (otro tono con /rosa)
+  on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
     if (e.surface !== 'terminal' || e.props.origin.kind !== 'composer' || e.props.text.trim() === '') {
       return next(e)
     }
     const { Box, Text } = $.ui.resolve(e)
+    const rosa = ROSAS[await read($, rosaAtom)] ?? ROSAS[ROSA_FIJA]!
 
     return (
-      <Box backgroundColor={C.userBg} width="100%" paddingRight={1}>
-        <Text color={C.user} backgroundColor={C.userBg}>{'▌ > '}</Text>
-        <Text color={C.user} backgroundColor={C.userBg}>{e.props.text}</Text>
+      <Box backgroundColor={rosa.bg} width="100%" paddingRight={1}>
+        <Text color={rosa.text} backgroundColor={rosa.bg}>{'▌ > '}</Text>
+        <Text color={rosa.text} backgroundColor={rosa.bg}>{e.props.text}</Text>
       </Box>
     )
+  })
+
+  // /rosa N cambia el tono de tus mensajes en vivo; /rosa solo, lista los tonos
+  on('session.start', async ($, e, next) => {
+    const result = await next(e)
+    await $.command.register({ name: 'rosa', description: 'Probar un tono de rosa para tus mensajes (1 a 8)' })
+    return result
+  })
+
+  on('command.run', { command: 'rosa' }, async ($, e) => {
+    const current = await read($, rosaAtom)
+    if (e.args.trim() === '') {
+      return { text: `Tonos de rosa (usa /rosa N para probar uno):\n${rosaList(current)}` }
+    }
+    const index = rosaIndex(e.args)
+    if (index === null) {
+      return { text: `Elige un número del 1 al ${ROSAS.length}:\n${rosaList(current)}` }
+    }
+    await update($, rosaAtom, () => index)
+    const rosa = ROSAS[index]!
+    return { text: `Tus mensajes ahora usan ${index + 1}. ${rosa.name} (${rosa.text} / ${rosa.bg}).` }
   })
 
   // Filas de herramientas coloreadas por tipo
