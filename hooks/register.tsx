@@ -284,7 +284,7 @@ export const register: Register = on => {
       <Box gap={1}>
         <Text backgroundColor={C.ok} color="#0b1f17">{` ${name} `}</Text>
         {pct === undefined || pct === null ? null : (
-          <Text backgroundColor={ctxColor} color="#17122b">{` contexto ${Math.round(pct)}% `}</Text>
+          <Text backgroundColor={ctxColor} color="#17122b">{` ${Math.round(pct)}% `}</Text>
         )}
         <Text color={C.muted}>{shortPath(cwd)}</Text>
         {branch === null ? null : <Text color={C.warn}>{` ${branch}`}</Text>}
