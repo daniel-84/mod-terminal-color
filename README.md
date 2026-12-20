@@ -3,7 +3,7 @@
 Mod para Claude Code que le da más color a la terminal:
 
 - **Tus mensajes** con barra `▌ >` turquesa sobre fondo oscuro.
-- **Filas de herramientas** coloreadas por tipo: lectura y búsqueda en azul (Read, Grep, Glob…), edición en naranja (Edit, Write…), comandos en violeta (Bash, PowerShell, Skill, Agent), el resto en verde y los errores en rojo.
+- **Filas de herramientas** coloreadas por tipo: lectura y búsqueda en azul (Read, Grep, Glob…), edición en naranja (Edit, Write…), comandos en violeta (Bash, PowerShell, Skill, Agent), el resto en verde y los errores en rojo. Los agentes y subagentes llevan 🤖 y su tipo (`Agent(revisor: …)`), y las skills llevan 🧩.
 - **Status line** con píldoras: modelo con versión y effort (`Opus 5.5 Medium`), uso de contexto (`contexto 23%`, en amarillo desde 80%), carpeta y rama de git.
 - **Tablas markdown** de las respuestas con bordes violeta y encabezados en azul. Se ajustan al ancho de la terminal sin recortar el texto: lo que no entra sigue en la línea de abajo.
 

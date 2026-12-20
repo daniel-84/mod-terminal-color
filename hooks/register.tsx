@@ -1,6 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 import { cells, columnWidths, pad, wrap } from './table'
+import { toolIcon, toolLabel } from './icons'
 
 // Effort de la sesión, leído en cada paso del modelo del hilo principal
 const effortAtom = atom({ plugin: 'terminal-color', key: 'effort' } as const, null)
@@ -218,12 +219,12 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
     const color = e.props.isErrored ? C.err : toolColor(e.props.tool)
     const arg = summary(e.props.input)
-    const label = arg === '' ? e.props.tool : `${e.props.tool}(${arg})`
+    const label = toolLabel(e.props.tool, e.props.input, arg)
     const state = e.props.isInterrupted ? '  interrumpido' : e.props.isRunning ? '  …' : ''
 
     return (
       <Box>
-        <Text color={color}>{'● '}</Text>
+        <Text color={color}>{`${toolIcon(e.props.tool)} `}</Text>
         <Text color={color} bold>{label}</Text>
         <Text color={C.muted}>{state}</Text>
       </Box>
